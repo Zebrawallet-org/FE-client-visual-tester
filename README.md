@@ -41,7 +41,7 @@ The environment selector changes the API base URL:
 | Environment | Base URL |
 |---|---|
 | Sandbox | `https://feapi.zebrawallet.org/v1/sb/` |
-| Production | `https://feapi.zebrawallet.org/v1/lv/` |
+| Production | `` |
 
 You can also enter a custom versioned API base URL. The client remembers the selected base URL in browser storage. The production environment is intended only for authorized testing.
 
