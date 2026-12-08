@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ZebraWallet</title>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #151b16; background: #f5f4ec; font-synthesis: none;
+      --brand: #f7d35f; --brand-hover: #e6c356; --brand-ink: #171409; --brand-emphasis: #6b5a1c;
+      --charcoal: #101711; --accent: #6c757d; --line: #d7d9cd; --muted: #4e574e;
+      --white: #fff; --red: #a42626;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--brand-emphasis); outline-offset: 2px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 4; display: flex; justify-content: space-between;
+      align-items: center; gap: 16px; padding: 13px max(16px, calc((100% - 1220px) / 2));
+      color: #f5f4ec; background: var(--charcoal);
+      box-shadow: 0 3px 12px #163c2a22;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 800; }
+    .mark { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: var(--brand-ink); background: var(--brand); }
+    .top-config { display: flex; align-items: center; gap: 8px; }
+    .top-config input, .top-config select {
+      min-width: 190px; width: min(31vw, 350px); padding: 8px; color: #151b16; background: white;
+      border: 0; border-radius: 7px;
+    }
+    .top-config select { min-width: 112px; width: auto; }
+    .shell { width: min(1220px, calc(100% - 30px)); margin: 20px auto 50px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; }
+    aside { align-self: start; position: sticky; top: 78px; }
+    nav { padding: 8px; border: 1px solid var(--line); border-radius: 13px; background: var(--white); }
+    nav button {
+      display: block; width: 100%; text-align: left; margin: 2px 0; padding: 10px 11px;
+      color: #151b16; border: 0; border-radius: 8px; background: transparent;
+    }
+    nav button:hover, nav button.active { color: var(--brand-emphasis); background: #fdf6dc; font-weight: 700; }
+    .side-note { padding: 12px; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+    .main { min-width: 0; }
+    .banner {
+      padding: 13px 15px; border: 1px solid var(--brand); border-radius: 11px;
+      background: #fdf6dc; color: var(--brand-emphasis); font-size: .85rem; line-height: 1.45; margin-bottom: 15px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-head { margin: 0 0 14px; }
+    .page-head h1 { margin: 0 0 4px; font-size: 1.45rem; }
+    .page-head p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: var(--white); box-shadow: 0 5px 18px #10171109; }
+    .card.full { grid-column: 1 / -1; }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; }
+    .card h3 { margin: 17px 0 8px; font-size: .9rem; }
+    label { display: block; margin: 10px 0 5px; font-size: .81rem; font-weight: 650; }
+    input, select, textarea {
+      display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px;
+      padding: 10px; color: inherit; background: white;
+    }
+    textarea { min-height: 115px; resize: vertical; font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .buttons button, .button {
+      width: auto; border: 0; border-radius: 8px; padding: 10px 13px; color: var(--brand-ink);
+      background: var(--brand); font-weight: 700;
+    }
+    .buttons button:hover, .button:hover { background: var(--brand-hover); }
+    .buttons .light { color: var(--brand-emphasis); border: 1px solid var(--line); background: #f5f4ec; }
+    .buttons .danger { color: #8e2525; border: 1px solid #f0d7d7; background: #fff0f0; }
+    .help, .muted { color: var(--muted); font-size: .79rem; line-height: 1.5; }
+    .token-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .badge { display: inline-flex; align-items: center; border-radius: 20px; padding: 5px 9px; background: #f1f0e8; color: var(--accent); font-size: .75rem; }
+    .badge.ok { color: #135d3d; background: #e4f5ea; }
+    .badge.err { color: #8c2525; background: #fff0f0; }
+    .output {
+      margin: 12px 0 0; min-height: 68px; max-height: 430px; overflow: auto; padding: 12px;
+      border-radius: 9px; background: var(--charcoal); color: #f5f4ec; white-space: pre-wrap;
+      overflow-wrap: anywhere; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .output.error { color: #ffd3d3; }
+    .list { margin: 8px 0 0; padding-left: 19px; color: var(--muted); font-size: .83rem; }
+    .subtle { color: var(--muted); font-size: .78rem; }
+    .hidden { display: none !important; }
+    .inline { display: flex; align-items: center; gap: 8px; }
+    .inline input { width: auto; }
+    .endpoint-coverage { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 8px; }
+    .endpoint-group { padding: 11px; border: 1px solid var(--line); border-radius: 9px; }
+    .endpoint-group h3 { margin: 0 0 7px; color: var(--brand-emphasis); font-size: .85rem; }
+    .endpoint-group ul { max-height: 220px; overflow: auto; margin: 0; padding-left: 18px; }
+    .endpoint-group li { margin: 4px 0; color: var(--muted); font: 11px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .short { min-height: 70px; }
+    @media (max-width: 850px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      aside { position: static; }
+      nav { display: flex; min-width: 0; max-width: 100%; overflow-x: auto; gap: 4px; }
+      nav button { min-width: max-content; }
+      .side-note { display: none; }
+      .topbar { position: static; align-items: flex-start; }
+      .top-config { min-width: 0; align-items: stretch; flex-direction: column; }
+      .top-config input { width: min(55vw, 300px); min-width: 140px; }
+    }
+    @media (max-width: 600px) {
+      .shell { width: min(100% - 20px, 1220px); margin-top: 12px; }
+      .grid, .row, .three { grid-template-columns: 1fr; }
+      .card.full { grid-column: auto; }
+      .topbar { padding: 12px 10px; gap: 8px; }
+      .brand { font-size: .95rem; }
+      .top-config input { width: 44vw; font-size: .78rem; }
+      .top-config select { width: 100%; }
+      .page-head h1 { font-size: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark">Z</span><span>ZebraWallet</span></div>
+    <div class="top-config">
+      <input id="baseUrl" aria-label="API base URL" value="https://feapi.zebrawallet.org/v1/sb/">
+      <select id="environment" aria-label="API environment">
+        <option value="sandbox">Sandbox</option><option value="production">Production</option>
+      </select>
+    </div>
+  </header>
+  <div class="shell">
+    <aside>
+      <nav aria-label="Main navigation">
+        <button class="active" data-view="home">Overview</button>
+        <button data-view="auth">Sign in</button>
+        <button data-view="register">Create account</button>
+        <button data-view="transfer">Transfer</button>
+        <button data-view="bills">Bills & airtime</button>
+        <button data-view="challenge">Security challenge</button>
+        <button data-view="console">Full API workbench</button>
+      </nav>
+      <div class="side-note">API v1.0.0 · This standalone client calls the configured API. It does not contain CBS logic or sample transaction success.</div>
+    </aside>
+    <main class="main">
+      <div class="banner">
+        Demo client: use Sandbox and test credentials. A live API, network access, and appropriate CORS settings are required.
+        Access tokens stay in memory and are cleared when the page is refreshed or logged out.
+      </div>
+
+      <section id="view-home" class="view active">
+        <div class="page-head"><h1>Overview</h1><p>Review your session and load account or activity data from the API.</p></div>
+        <div class="grid">
+          <article class="card">
+            <h2>Session</h2>
+            <span id="sessionBadge" class="badge">Not signed in</span>
+            <p id="who" class="muted">Sign in to load your profile and account information.</p>
+            <div class="buttons">
+              <button data-go="auth">Sign in</button>
+              <button id="refreshSession" class="light">Refresh access token</button>
+              <button id="logout" class="light">Sign out</button>
+            </div>
+          </article>
+          <article class="card">
+            <h2>Accounts</h2>
+            <p class="muted">Loaded from <code>GET /api/accounts</code>.</p>
+            <button id="loadAccounts" class="button">Load accounts</button>
+            <pre id="accountsOut" class="output">No account data loaded.</pre>
+          </article>
+          <article class="card full">
+            <h2>Recent activity</h2>
+            <div class="row">
+              <div><label for="activityLimit">Page size</label><input id="activityLimit" type="number" min="1" max="100" value="25"></div>
+              <div><label for="activityCursor">Opaque cursor (optional)</label><input id="activityCursor" autocomplete="off"></div>
+            </div>
+            <button id="loadActivity" class="button" style="margin-top:12px">Load activity</button>
+            <pre id="activityOut" class="output">No activity loaded.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-auth" class="view">
+        <div class="page-head"><h1>Sign in</h1><p>Sign-in may return a challenge; tokens are issued only when the API returns them.</p></div>
+        <div class="grid">
+          <article class="card">
+            <h2>Credentials</h2>
+            <label for="loginIdentifier">Email or phone</label><input id="loginIdentifier" autocomplete="username">
+            <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password">
+            <div class="row">
+              <div><label for="deviceName">Device name</label><input id="deviceName" value="Web browser"></div>
+              <div><label for="platform">Platform</label><input id="platform" value="web"></div>
+            </div>
+            <div class="buttons"><button id="signIn">Sign in</button><button class="light" data-go="register">Create account</button></div>
+            <pre id="authOut" class="output">Sign-in response will appear here.</pre>
+          </article>
+          <article class="card">
+            <h2>Recovery</h2>
+            <p class="muted">The API response is deliberately shown without revealing whether an account exists.</p>
+            <label for="recoveryIdentifier">Email or phone</label><input id="recoveryIdentifier" autocomplete="off">
+            <button id="startRecovery" class="button" style="margin-top:12px">Request recovery challenge</button>
+            <pre id="recoveryOut" class="output">No recovery request made.</pre>
+            <label for="recoveryPassword">New password</label><input id="recoveryPassword" type="password" autocomplete="new-password">
+            <button id="resetRecoveryPassword" class="button" style="margin-top:9px">Reset password</button>
+            <label for="recoveryPin">New 4-digit PIN</label><input id="recoveryPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+            <button id="resetRecoveryPin" class="button" style="margin-top:9px">Reset PIN</button>
+            <p id="recoveryTokenHint" class="help">Complete the recovery challenge to obtain a short-lived recovery token.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-register" class="view">
+        <div class="page-head"><h1>Create account</h1><p>Submit an application, follow its next step, verify contacts, then finalize when the API permits.</p></div>
+        <div class="grid">
+          <article class="card full">
+            <h2>Registration application</h2>
+            <div class="row">
+              <div><label for="userType">Account type</label><select id="userType"><option value="individual">Individual</option><option value="business">Business</option></select></div>
+              <div><label for="referralCode">Referral code (optional)</label><input id="referralCode"></div>
+            </div>
+            <div class="row">
+              <div><label for="regPhone">Phone</label><input id="regPhone" autocomplete="tel"></div>
+              <div><label for="regEmail">Email</label><input id="regEmail" type="email" autocomplete="email"></div>
+            </div>
+            <div id="individualFields">
+              <div class="three">
+                <div><label for="firstName">First name</label><input id="firstName"></div>
+                <div><label for="middleName">Middle name</label><input id="middleName"></div>
+                <div><label for="lastName">Last name</label><input id="lastName"></div>
+              </div>
+              <div class="three">
+                <div><label for="dob">Date of birth</label><input id="dob" type="date"></div>
+                <div><label for="gender">Gender</label><select id="gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+                <div><label for="nin">NIN (11 digits)</label><input id="nin" inputmode="numeric" maxlength="11"></div>
+              </div>
+            </div>
+            <div id="businessFields" class="hidden">
+              <div class="row">
+                <div><label for="businessName">Business name</label><input id="businessName"></div>
+                <div><label for="tradingName">Trading name</label><input id="tradingName"></div>
+              </div>
+              <div class="row">
+                <div><label for="rcNumber">RC number</label><input id="rcNumber"></div>
+                <div><label for="incorporationDate">Incorporation date</label><input id="incorporationDate" type="date"></div>
+              </div>
+              <label for="businessAddress">Business address</label><input id="businessAddress">
+              <div class="row">
+                <div><label for="taxId">Tax ID</label><input id="taxId"></div>
+                <div><label for="contactNin">Contact NIN</label><input id="contactNin" inputmode="numeric" maxlength="11"></div>
+              </div>
+              <div class="three">
+                <div><label for="contactFirst">Contact first name</label><input id="contactFirst"></div>
+                <div><label for="contactLast">Contact last name</label><input id="contactLast"></div>
+                <div><label for="contactDob">Contact date of birth</label><input id="contactDob" type="date"></div>
+              </div>
+            </div>
+            <div class="row">
+              <div><label for="regPassword">Password (minimum 8 characters)</label><input id="regPassword" type="password" autocomplete="new-password"></div>
+              <div><label for="regPin">Transaction PIN (4 digits)</label><input id="regPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></div>
+            </div>
+            <div class="row">
+              <div><label for="termsVersion">Terms document version ID</label><input id="termsVersion" type="number" min="1" required></div>
+              <div><label for="privacyVersion">Privacy document version ID</label><input id="privacyVersion" type="number" min="1" required></div>
+            </div>
+            <label class="inline"><input id="consentTerms" type="checkbox"> I accept the published Terms of Service and Privacy Policy.</label>
+            <div class="buttons">
+              <button id="createApplication">Submit application</button>
+              <button id="completeApplication" class="light">Finalize application</button>
+            </div>
+            <p id="applicationHint" class="help">Enter the currently published document version IDs; they are not assumed by this client.</p>
+            <pre id="registerOut" class="output">No registration request made.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-transfer" class="view">
+        <div class="page-head"><h1>Transfer</h1><p>Resolve recipient → request quote → complete any challenge → submit with an idempotency key.</p></div>
+        <div class="grid">
+          <article class="card">
+            <h2>Recipient and quote</h2>
+            <label for="sourceAccount">Your source account number</label><input id="sourceAccount" inputmode="numeric">
+            <div class="row">
+              <div><label for="recipientAccount">Recipient account number</label><input id="recipientAccount" inputmode="numeric"></div>
+              <div><label for="bankCode">Bank code (omit for internal)</label><input id="bankCode"></div>
+            </div>
+            <div class="row">
+              <div><label for="transferAmount">Amount (decimal string)</label><input id="transferAmount" inputmode="decimal" placeholder="5000.00"></div>
+              <div><label for="narration">Narration</label><input id="narration"></div>
+            </div>
+            <div class="buttons"><button id="resolveRecipient" class="light">Resolve recipient</button><button id="getTransferQuote">Get quote</button></div>
+            <pre id="transferQuoteOut" class="output">No transfer quote.</pre>
+          </article>
+          <article class="card">
+            <h2>Confirm transfer</h2>
+            <label for="transferQuoteId">Quote ID</label><input id="transferQuoteId">
+            <label for="transferChallengeId">Challenge ID (if quote requires one)</label><input id="transferChallengeId">
+            <label for="transferClientRef">Client reference (optional)</label><input id="transferClientRef" autocomplete="off">
+            <label for="transferIdempotency">Idempotency key (reuse for the same retry)</label><input id="transferIdempotency" autocomplete="off">
+            <div class="buttons"><button id="newTransferKey" class="light">New key</button><button id="payTransfer">Submit transfer</button></div>
+            <pre id="transferOut" class="output">No transfer submitted.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-bills" class="view">
+        <div class="page-head"><h1>Bills & airtime</h1><p>Get a bill quote, complete any returned challenge, then submit payment.</p></div>
+        <div class="grid">
+          <article class="card">
+            <h2>Bill quote</h2>
+            <label for="billSource">Source account</label><input id="billSource">
+            <div class="three">
+              <div><label for="serviceType">Service type</label><select id="serviceType"><option>airtime</option><option>data</option><option>electricity</option><option>cable_tv</option><option>education</option><option>internet</option></select></div>
+              <div><label for="billerId">Biller ID</label><input id="billerId" type="number"></div>
+              <div><label for="billerItemId">Biller item ID</label><input id="billerItemId" type="number"></div>
+            </div>
+            <div class="row">
+              <div><label for="customerNumber">Customer number</label><input id="customerNumber"></div>
+              <div><label for="billAmount">Amount (decimal string)</label><input id="billAmount" inputmode="decimal" placeholder="1000.00"></div>
+            </div>
+            <div class="buttons"><button id="getBillQuote">Get quote</button></div>
+            <pre id="billQuoteOut" class="output">No bill quote.</pre>
+          </article>
+          <article class="card">
+            <h2>Pay bill</h2>
+            <label for="billQuoteId">Quote ID</label><input id="billQuoteId">
+            <label for="billChallengeId">Challenge ID (if required)</label><input id="billChallengeId">
+            <label for="billClientRef">Client reference (optional)</label><input id="billClientRef" autocomplete="off">
+            <label for="billIdempotency">Idempotency key (reuse for the same retry)</label><input id="billIdempotency" autocomplete="off">
+            <div class="buttons"><button id="newBillKey" class="light">New key</button><button id="payBill">Pay bill</button></div>
+            <pre id="billOut" class="output">No bill payment submitted.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-challenge" class="view">
+        <div class="page-head"><h1>Security challenge</h1><p>Challenges come from the API. Submit only the factor currently requested by the server.</p></div>
+        <div class="grid">
+          <article class="card">
+            <h2>Challenge state</h2>
+            <label for="challengeId">Challenge ID</label><input id="challengeId" autocomplete="off">
+            <div class="buttons">
+              <button id="pollChallenge" class="light">Get current state</button>
+              <button id="resendChallenge" class="light">Resend SMS/email</button>
+            </div>
+            <pre id="challengeState" class="output">No challenge loaded.</pre>
+          </article>
+          <article class="card">
+            <h2>Complete a factor</h2>
+            <p class="help">Examples: <code>{"factor":"pin","pin":"1234"}</code>; <code>{"factor":"sms","code":"123456"}</code>. WebAuthn assertions must come from a supported authenticator.</p>
+            <label for="factorBody">Factor request body (JSON)</label>
+            <textarea id="factorBody">{"factor":"pin","pin":""}</textarea>
+            <button id="completeChallenge" class="button" style="margin-top:12px">Complete factor</button>
+            <pre id="challengeOut" class="output">No factor submitted.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-console" class="view">
+        <div class="page-head"><h1>Full API workbench</h1><p>Browse every endpoint in the v1.0.0 contract, inspect its example request, edit path/query/body, and run it against the selected environment.</p></div>
+        <div class="grid">
+          <article class="card full">
+            <h2>Contract endpoint browser</h2>
+            <p class="help">Choose an operation to load its documented method, route, and example body. Replace path placeholders such as <code>{id}</code> and sample values before sending. The versioned base URL is automatically followed by <code>/api/</code>. Paste a signed absolute upload URL into Path when the API returns one; bearer credentials are sent only to the configured API origin.</p>
+            <div class="row">
+              <div><label for="endpointSelect">Documented operation</label><select id="endpointSelect"></select></div>
+              <div><label for="endpointSearch">Find endpoint</label><input id="endpointSearch" type="search" placeholder="Search paths or operations"></div>
+            </div>
+            <p id="endpointDetails" class="subtle"></p>
+            <h3>Request editor</h3>
+            <div class="row">
+              <div><label for="consoleMethod">Method</label><select id="consoleMethod"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
+              <div><label for="consolePath">Path or signed upload URL</label><input id="consolePath" value="/api/auth/session"></div>
+            </div>
+            <label for="consoleAuth">Authentication</label><select id="consoleAuth"><option value="auto">Use operation default</option><option value="bearer">Send bearer token</option><option value="none">No bearer token</option></select>
+            <label for="consoleAccept">Accept response type</label><select id="consoleAccept"><option value="application/json">JSON (default)</option><option value="*/*">Any content type</option><option value="application/pdf">PDF</option><option value="text/csv">CSV</option></select>
+            <label for="consoleQuery">Query parameters (JSON object)</label><textarea id="consoleQuery" class="short">{}</textarea>
+            <label class="inline"><input id="consoleSendBody" type="checkbox"> Include JSON request body</label>
+            <label for="consoleBody">Request body (JSON)</label><textarea id="consoleBody">{}</textarea>
+            <div class="row">
+              <div><label for="consoleIdem">Idempotency key (financial POSTs)</label><input id="consoleIdem" autocomplete="off"></div>
+              <div><label for="workbenchFile">Attachment file (multipart endpoints)</label><input id="workbenchFile" type="file" accept=".jpg,.jpeg,.png,.pdf"></div>
+            </div>
+            <label for="uploadFormat">File request format</label><select id="uploadFormat"><option value="multipart">Multipart form (support attachments)</option><option value="raw">Raw file body (signed upload URL)</option></select>
+            <div class="buttons">
+              <button id="runConsole">Send request</button>
+              <button id="newConsoleKey" class="light">Generate UUID v4 key</button>
+              <button id="clearConsole" class="light">Clear request</button>
+            </div>
+            <pre id="consoleOut" class="output">No request sent.</pre>
+          </article>
+          <article class="card full">
+            <h2>Contract coverage index <span id="endpointCoverageCount" class="badge"></span></h2>
+            <p class="muted">Every operation below is selectable in the request editor. Optional or underspecified enrollment actions are retained; they use editable JSON so the contract’s exact payload can be supplied. The contract does not offer CAC lookup at launch.</p>
+            <div id="endpointCoverage" class="endpoint-coverage"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const state = { token: "", refreshToken: "", challenge: null, challengeSource: "security", recoveryToken: "", applicationId: null, transferQuote: null, billQuote: null };
+      const endpointGroups = [
+        { name: "Challenges", items: [
+          ["GET", "/api/security/challenges/{challenge_id}", "Poll challenge state", null, "Auth follows challenge type"],
+          ["POST", "/api/security/challenges/{challenge_id}/complete", "Complete challenge factor", { factor: "sms", code: "123456" }, "Auth follows challenge type; factor body depends on factor"],
+          ["POST", "/api/security/challenges/{challenge_id}/resend", "Resend challenge OTP", { factor: "sms" }, "Auth follows challenge type"]
+        ] },
+        { name: "Authentication", items: [
+          ["POST", "/api/auth/sign-in", "Sign in", { email: "user@example.com", password: "", device: { device_id: "", device_name: "Web browser", platform: "web", app_version: "1.0.0" } }, "Public"],
+          ["POST", "/api/auth/refresh", "Refresh tokens", { refresh_token: "" }, "Public"],
+          ["GET", "/api/auth/session", "Read current session", null, "Bearer · auth.read"],
+          ["POST", "/api/auth/logout", "Log out", { refresh_token: "" }, "Bearer"],
+          ["POST", "/api/auth/sessions/revoke-all", "Revoke all sessions", null, "Bearer"],
+          ["GET", "/api/auth/restrictions", "Read restrictions", null, "Bearer · auth.read"]
+        ] },
+        { name: "Registration", items: [
+          ["POST", "/api/registration/applications", "Create/restart application", { user_type: "individual" }, "Public · flexible incremental fields"],
+          ["PATCH", "/api/registration/applications/{id}", "Update application", { profile: {} }, "Public capability"],
+          ["GET", "/api/registration/applications/{id}", "Get application state", null, "Public capability"],
+          ["POST", "/api/registration/applications/{id}/complete", "Finalize application", null, "Public capability"]
+        ] },
+        { name: "Recovery", items: [
+          ["POST", "/api/recovery/challenges", "Start recovery", { identifier: "user@example.com" }, "Public"],
+          ["POST", "/api/recovery/challenges/{id}/complete", "Complete recovery challenge", { factor: "sms", code: "123456" }, "Public · factor body depends on factor"],
+          ["POST", "/api/recovery/password", "Reset password", { recovery_token: "", new_password: "" }, "Public"],
+          ["POST", "/api/recovery/pin", "Reset PIN", { recovery_token: "", new_pin: "" }, "Public"]
+        ] },
+        { name: "Security and devices", items: [
+          ["PUT", "/api/security/password", "Change password", { current_password: "", new_password: "" }, "Bearer · security.write"],
+          ["POST", "/api/security/pin", "Create PIN", { pin: "" }, "Bearer · security.write"],
+          ["PUT", "/api/security/pin", "Change PIN", { current_pin: "", new_pin: "" }, "Bearer · security.write"],
+          ["GET", "/api/security/factors", "List factors", null, "Bearer · security.write"],
+          ["POST", "/api/security/factors/enroll_start/webauthn", "Start WebAuthn enrollment", { device_name: "Web browser" }, "Bearer · security.write"],
+          ["POST", "/api/security/factors/enroll_complete/webauthn", "Complete WebAuthn enrollment", { factor_id: 0, clientDataJSON: "", attestationObject: "", transports: ["internal"] }, "Bearer · security.write"],
+          ["POST", "/api/security/factors/enroll_start/totp", "Start TOTP enrollment (optional)", { account_label: "user@example.com" }, "Bearer · optional for MVP"],
+          ["POST", "/api/security/factors/enroll_complete/totp", "Complete TOTP enrollment (optional)", { factor_id: 0, code: "" }, "Bearer · optional for MVP"],
+          ["POST", "/api/security/factors/enroll_start/{type}", "Start SMS/email/push/security-questions enrollment", {}, "Bearer · optional; contract refers to per-type backend shape"],
+          ["POST", "/api/security/factors/enroll_complete/{type}", "Complete SMS/email/push/security-questions enrollment", {}, "Bearer · optional; contract refers to per-type backend shape"],
+          ["DELETE", "/api/security/factors/{id}", "Remove factor", { challenge_id: "" }, "Bearer · security.write"],
+          ["GET", "/api/devices", "List trusted devices", null, "Bearer · security.write"],
+          ["POST", "/api/devices", "Enroll trusted device", { device_id: "", device_fingerprint: "", device_name: "Web browser", device_type: "web" }, "Bearer · security.write"],
+          ["DELETE", "/api/devices/{id}", "Revoke device", null, "Bearer · query type and reason"]
+        ] },
+        { name: "KYC and tiers", items: [
+          ["GET", "/api/kyc/requirements", "Get KYC requirements", null, "Bearer · kyc.read"],
+          ["GET", "/api/kyc/document-types", "List KYC document types", null, "Bearer · kyc.read"],
+          ["POST", "/api/kyc/applications", "Start KYC application", null, "Bearer · kyc.write"],
+          ["GET", "/api/kyc/applications/{id}", "Get KYC application", null, "Bearer · kyc.read"],
+          ["PUT", "/api/kyc/applications/{id}/identity", "Submit identity", { kyc_type: "bvn", kyc_number: "" }, "Bearer · kyc.write"],
+          ["PUT", "/api/kyc/applications/{id}/address", "Submit address", { address: "", uploaded_file: "" }, "Bearer · kyc.write"],
+          ["POST", "/api/kyc/uploads", "Request signed KYC upload URL", { document_type: "utility_bill", mime_type: "application/pdf", size_bytes: 0 }, "Bearer · kyc.write"],
+          ["POST", "/api/kyc/applications/{id}/evidence", "Attach KYC evidence", { reference: "", document_type: "utility_bill" }, "Bearer · kyc.write"],
+          ["POST", "/api/kyc/applications/{id}/submit", "Submit KYC application", null, "Bearer · kyc.write"],
+          ["GET", "/api/kyc/applications/{id}/status", "Get KYC status", null, "Bearer · kyc.read"],
+          ["GET", "/api/kyc/applications/{id}/reasons", "Get KYC rejection reasons", null, "Bearer · kyc.read"],
+          ["PATCH", "/api/kyc/applications/{id}", "Resubmit KYC application", { resubmit: true }, "Bearer · kyc.write"],
+          ["GET", "/api/account-tier", "Get current tier", null, "Bearer · kyc.read"],
+          ["GET", "/api/tiers", "List tiers", null, "Bearer · kyc.read"],
+          ["POST", "/api/tier-upgrade-requests", "Request tier upgrade", { target_tier: 2 }, "Bearer · kyc.write"],
+          ["GET", "/api/tier-upgrade-requests/{id}", "Get tier upgrade request", null, "Bearer · kyc.read"]
+        ] },
+        { name: "Accounts and limits", items: [
+          ["GET", "/api/accounts", "List accounts", null, "Bearer · accounts.read"],
+          ["GET", "/api/accounts/{id}", "Get account and limits", null, "Bearer · accounts.read"],
+          ["GET", "/api/accounts/{id}/holds", "List account holds", null, "Bearer · accounts.read"],
+          ["GET", "/api/accounts/{id}/transactions", "List account transactions", null, "Bearer · transactions.read"],
+          ["GET", "/api/limits", "List account limits", null, "Bearer · accounts.read"],
+          ["GET", "/api/limits/remaining", "Get remaining limit", null, "Bearer · accounts.read · account and operation query"],
+          ["GET", "/api/eligibility", "Get product eligibility", null, "Bearer · accounts.read"],
+          ["GET", "/api/charges", "Calculate charges", null, "Bearer · accounts.read · operation, amount, currency query"]
+        ] },
+        { name: "Transfers and beneficiaries", items: [
+          ["GET", "/api/banks", "List banks", null, "Bearer · transfers.write"],
+          ["GET", "/api/transfers/resolve", "Resolve recipient account", null, "Bearer · transfers.write · account_number, bank_code query"],
+          ["POST", "/api/transfers/quotes", "Quote transfer", { source_account: "", amount: "0.00", recipient_account: "", recipient_bank_code: "000002" }, "Bearer · transfers.write"],
+          ["POST", "/api/transfers", "Submit transfer", { source_account: "", amount: "0.00", recipient_account: "", recipient_bank_code: "000002", quote_id: 0, challenge_id: "", narration: "", client_reference: "" }, "Bearer · transfers.write · Idempotency-Key"],
+          ["GET", "/api/transfers/{id}", "Get transfer", null, "Bearer · transfers.write"],
+          ["GET", "/api/transfers", "List transfers", null, "Bearer · transfers.write · cursor filters"],
+          ["GET", "/api/transfers/{id}/receipt", "Get transfer receipt", null, "Bearer · transfers.write"],
+          ["GET", "/api/beneficiaries", "List beneficiaries", null, "Bearer · transfers.write · optional q"],
+          ["GET", "/api/beneficiaries/{id}", "Get beneficiary", null, "Bearer · transfers.write"],
+          ["POST", "/api/beneficiaries", "Create beneficiary", { label: "", account_number: "", bank_code: "" }, "Bearer · transfers.write"],
+          ["PUT", "/api/beneficiaries/{id}", "Update beneficiary", { label: "" }, "Bearer · transfers.write"],
+          ["DELETE", "/api/beneficiaries/{id}", "Delete beneficiary", null, "Bearer · transfers.write"],
+          ["POST", "/api/beneficiaries/validate", "Validate beneficiary", { account_number: "", bank_code: "" }, "Bearer · transfers.write"]
+        ] },
+        { name: "Bills, airtime and data", items: [
+          ["GET", "/api/bills/categories", "List bill categories", null, "Bearer · bills.write"],
+          ["GET", "/api/bills/categories/{id}/providers", "List category providers", null, "Bearer · bills.write"],
+          ["GET", "/api/bills/providers/{id}/products", "List provider products", null, "Bearer · bills.write"],
+          ["POST", "/api/bills/validate-reference", "Validate bill reference", { biller_item_id: 0, customer_number: "" }, "Bearer · bills.write"],
+          ["POST", "/api/bills/quotes", "Quote bill payment", { source_account: "", service_type: "airtime", biller_id: 0, biller_item_id: 0, customer_number: "", amount: "0.00" }, "Bearer · bills.write"],
+          ["POST", "/api/bills/payments", "Pay bill", { source_account: "", service_type: "airtime", biller_id: 0, biller_item_id: 0, customer_number: "", amount: "0.00", quote_id: 0, challenge_id: "", client_reference: "" }, "Bearer · bills.write · Idempotency-Key"],
+          ["GET", "/api/bills/history", "List bill history", null, "Bearer · bills.write · cursor filters"],
+          ["GET", "/api/bills/{id}", "Get bill payment", null, "Bearer · bills.write"],
+          ["GET", "/api/bills/{id}/token", "Get bill fulfillment token", null, "Bearer · bills.write"]
+        ] },
+        { name: "Funding and cashout", items: [
+          ["GET", "/api/funding/methods", "List funding methods", null, "Bearer · accounts.read"],
+          ["GET", "/api/funding/instructions", "Get funding instructions", null, "Bearer · accounts.read · optional account"],
+          ["GET", "/api/funding/incoming", "List incoming funding", null, "Bearer · accounts.read"],
+          ["GET", "/api/funding/incoming/{ref}", "Get incoming funding record", null, "Bearer · accounts.read"],
+          ["GET", "/api/agents", "Search agents", null, "Bearer · accounts.read · q, lat, lng query"],
+          ["GET", "/api/agents/{id}", "Get agent details", null, "Bearer · accounts.read"],
+          ["POST", "/api/cashout/quotes", "Quote cashout", { source_account: "", agent_id: 0, amount: "0.00" }, "Bearer · cashout.write"],
+          ["POST", "/api/cashout", "Create cashout", { source_account: "", agent_id: 0, amount: "0.00", quote_id: 0, challenge_id: "", client_reference: "" }, "Bearer · cashout.write · Idempotency-Key"],
+          ["GET", "/api/cashout/{id}/status", "Get cashout status", null, "Bearer · cashout.write"],
+          ["POST", "/api/cashout/{id}/cancel", "Cancel cashout", null, "Bearer · cashout.write"],
+          ["GET", "/api/cashout/{id}/receipt", "Get cashout receipt", null, "Bearer · cashout.write"]
+        ] },
+        { name: "QR and payment requests", items: [
+          ["GET", "/api/qr/receiving", "List receiving QR codes", null, "Bearer · qr.write"],
+          ["POST", "/api/qr/receiving", "Create receiving QR", { account_id: 0, type: "personal_receiving", fixed_amount: "0.00" }, "Bearer · qr.write"],
+          ["GET", "/api/qr/receiving/{ref}", "Get receiving QR details", null, "Bearer · qr.write"],
+          ["DELETE", "/api/qr/receiving/{ref}", "Revoke receiving QR", null, "Bearer · qr.write"],
+          ["POST", "/api/qr/resolve", "Resolve scanned QR", { payload: "" }, "Bearer · qr.write"],
+          ["POST", "/api/qr/quotes", "Quote QR payment", { source_account: "", qr_id: 0, amount: "0.00" }, "Bearer · qr.write"],
+          ["POST", "/api/qr/payments", "Pay QR request", { source_account: "", qr_id: 0, amount: "0.00", quote_id: 0, challenge_id: "", client_reference: "" }, "Bearer · qr.write · Idempotency-Key"],
+          ["GET", "/api/qr/payments/{ref}", "Get QR payment", null, "Bearer · qr.write"],
+          ["POST", "/api/payment-requests", "Create payment request", { account_id: 0, amount: "0.00", note: "", expires_in_hours: 72 }, "Bearer · qr.write · Idempotency-Key or client_reference"],
+          ["GET", "/api/payment-requests/list", "List payment requests", null, "Bearer · direction sent|received"],
+          ["GET", "/api/payment-requests/{id}", "Get payment request", null, "Bearer · qr.write"],
+          ["GET", "/api/payment-requests/resolve/{token}", "Resolve shared payment request", null, "Public share token"],
+          ["POST", "/api/payment-requests/{id}/pay", "Pay payment request", { source_account: "", quote_id: null, challenge_id: "", client_reference: "" }, "Bearer · qr.write · Idempotency-Key"],
+          ["POST", "/api/payment-requests/{id}/decline", "Decline payment request", null, "Bearer · qr.write"]
+        ] },
+        { name: "Activity and statements", items: [
+          ["GET", "/api/activity", "List activity", null, "Bearer · transactions.read · cursor filters"],
+          ["GET", "/api/transactions/{ref}", "Get transaction", null, "Bearer · transactions.read"],
+          ["GET", "/api/transactions/{ref}/lifecycle", "Get transaction lifecycle", null, "Bearer · transactions.read"],
+          ["GET", "/api/transactions/{ref}/receipt", "Get transaction receipt", null, "Bearer · transactions.read"],
+          ["POST", "/api/statements", "Request statement", { account_id: 0, from: "2026-10-01", to: "2026-10-31", format: "pdf" }, "Bearer · transactions.read"],
+          ["GET", "/api/statements/{ref}/status", "Get statement status", null, "Bearer · transactions.read"],
+          ["GET", "/api/statements/list", "List statements", null, "Bearer · optional account_id"],
+          ["GET", "/api/statements/{ref}/download", "Download statement", null, "Bearer · transactions.read · download token query"]
+        ] },
+        { name: "Notifications and preferences", items: [
+          ["GET", "/api/notifications", "List notifications", null, "Bearer · notifications.read · cursor"],
+          ["GET", "/api/notifications/unread-count", "Get unread count", null, "Bearer · notifications.read"],
+          ["GET", "/api/notifications/{id}", "Get notification", null, "Bearer · notifications.read"],
+          ["PATCH", "/api/notifications/{id}/read", "Mark notification read", null, "Bearer · notifications.write"],
+          ["POST", "/api/notifications/push-token", "Register push token", { device_id: "", fcm_token: "", platform: "web", device_name: "Web browser" }, "Bearer · notifications.write"],
+          ["DELETE", "/api/notifications/push-token", "Remove push token", null, "Bearer · device_id query"],
+          ["GET", "/api/notification-preferences", "Get notification preferences", null, "Bearer · notifications.write"],
+          ["PUT", "/api/notification-preferences", "Update notification preferences", { channels: { push: false }, categories: { marketing: false } }, "Bearer · notifications.write"]
+        ] },
+        { name: "Support, legal and lifecycle", items: [
+          ["GET", "/api/support/faqs", "List FAQs", null, "Bearer · support.write · q, category query"],
+          ["GET", "/api/support/faqs/{id}", "Get FAQ", null, "Bearer · support.write"],
+          ["GET", "/api/support/tickets", "List support tickets", null, "Bearer · support.write"],
+          ["POST", "/api/support/tickets", "Create support ticket", { subject: "", description: "", category: "other", transaction_id: null }, "Bearer · support.write"],
+          ["GET", "/api/support/tickets/{id}", "Get support ticket", null, "Bearer · support.write"],
+          ["POST", "/api/support/tickets/{id}/reply", "Reply to support ticket", { message: "" }, "Bearer · support.write"],
+          ["POST", "/api/support/tickets/{id}/attachments", "Attach support file", null, "Bearer · multipart file field; jpg/png/pdf, max 5 MB"],
+          ["POST", "/api/support/disputes", "Create transaction dispute", { transaction_id: 0, dispute_type: "service_not_received", description: "" }, "Bearer · support.write"],
+          ["GET", "/api/support/disputes/{id}", "Get dispute", null, "Bearer · support.write"],
+          ["GET", "/api/legal/acceptances", "List legal acceptances", null, "Bearer · legal.read"],
+          ["POST", "/api/legal/accept", "Accept legal document", { document_version_id: 0 }, "Bearer · legal.read"],
+          ["GET", "/api/account/closure-eligibility", "Check account closure eligibility", null, "Bearer · lifecycle.write · account_id query"],
+          ["POST", "/api/account/closure-requests", "Request account closure", { account_id: 0, reason: "" }, "Bearer · lifecycle.write"],
+          ["GET", "/api/account/closure-requests/{id}", "Get closure request", null, "Bearer · lifecycle.write"],
+          ["POST", "/api/account/closure-requests/{id}/cancel", "Cancel closure request", null, "Bearer · lifecycle.write"],
+          ["POST", "/api/privacy-requests", "Create privacy request", { type: "access", details: { format: "json" } }, "Bearer · lifecycle.write"],
+          ["GET", "/api/privacy-requests/{ref}", "Get privacy request", null, "Bearer · lifecycle.write"]
+        ] },
+        { name: "Config and app preferences", items: [
+          ["GET", "/api/config", "Get platform config", null, "Bearer · profile.read · optional filters[]"],
+          ["GET", "/api/preferences", "Get user preferences", null, "Bearer · profile.read"],
+          ["PUT", "/api/preferences", "Update user preferences", { locale: "en-NG", currency: "NGN", theme: "light", notifications: { email: true, sms: true, push: true } }, "Bearer · profile.write"]
+        ] }
+      ];
+      const endpoints = endpointGroups.flatMap((group) => group.items.map((item) => ({
+        group: group.name, method: item[0], path: item[1], label: item[2], body: item[3], details: item[4],
+        public: /Public/.test(item[4]) || /public share token/i.test(item[4])
+      })));
+      const base = $("baseUrl");
+      base.value = localStorage.getItem("zw-app-base") || base.value;
+      $("environment").value = base.value.includes("/v1/lv") ? "production" : "sandbox";
+      $("environment").addEventListener("change", () => {
+        base.value = $("environment").value === "production"
+          ? "https://feapi.zebrawallet.org/v1/lv/"
+          : "https://feapi.zebrawallet.org/v1/sb/";
+        rememberBase();
+      });
+      base.addEventListener("change", () => {
+        $("environment").value = base.value.includes("/v1/lv") ? "production" : "sandbox";
+        rememberBase();
+      });
+      function rememberBase() {
+        localStorage.setItem("zw-app-base", base.value.trim());
+      }
+
+      document.querySelectorAll("nav button[data-view]").forEach((button) => {
+        button.addEventListener("click", () => showView(button.dataset.view));
+      });
+      document.querySelectorAll("[data-go]").forEach((button) => {
+        button.addEventListener("click", () => showView(button.dataset.go));
+      });
+      function showView(name) {
+        document.querySelectorAll(".view").forEach((section) => section.classList.remove("active"));
+        document.querySelectorAll("nav button").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
+        $("view-" + name).classList.add("active");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function initializeEndpointBrowser() {
+        const select = $("endpointSelect");
+        endpointGroups.forEach((group) => {
+          const optionGroup = document.createElement("optgroup");
+          optionGroup.label = group.name;
+          group.items.forEach((item) => {
+            const index = endpoints.findIndex((entry) => entry.group === group.name && entry.method === item[0] && entry.path === item[1] && entry.label === item[2]);
+            const option = document.createElement("option");
+            option.value = String(index);
+            option.textContent = item[0] + "  " + item[1] + " — " + item[2];
+            optionGroup.appendChild(option);
+          });
+          select.appendChild(optionGroup);
+        });
+        select.selectedIndex = 0;
+        $("endpointCoverageCount").textContent = endpoints.length + " operations";
+        const coverage = $("endpointCoverage");
+        endpointGroups.forEach((group) => {
+          const card = document.createElement("section");
+          card.className = "endpoint-group";
+          const heading = document.createElement("h3");
+          heading.textContent = group.name;
+          const list = document.createElement("ul");
+          group.items.forEach((item) => {
+            const entry = document.createElement("li");
+            entry.textContent = item[0] + " " + item[1];
+            list.appendChild(entry);
+          });
+          card.append(heading, list);
+          coverage.appendChild(card);
+        });
+        select.addEventListener("change", loadSelectedEndpoint);
+        $("endpointSearch").addEventListener("input", filterEndpoints);
+        loadSelectedEndpoint();
+      }
+
+      function filterEndpoints() {
+        const needle = $("endpointSearch").value.trim().toLowerCase();
+        const options = Array.from($("endpointSelect").options);
+        options.forEach((option) => {
+          if (option.value === "") return;
+          const endpoint = endpoints[Number(option.value)];
+          option.hidden = !!needle && !(endpoint.path + " " + endpoint.label + " " + endpoint.group).toLowerCase().includes(needle);
+        });
+        const visible = options.find((option) => !option.hidden && option.value !== "");
+        if (visible && $("endpointSelect").value !== visible.value) {
+          $("endpointSelect").value = visible.value;
+          loadSelectedEndpoint();
+        }
+      }
+
+      function loadSelectedEndpoint() {
+        const endpoint = endpoints[Number($("endpointSelect").value)];
+        if (!endpoint) return;
+        $("consoleMethod").value = endpoint.method;
+        $("consolePath").value = endpoint.path;
+        $("consoleBody").value = endpoint.body === null ? "{}" : JSON.stringify(endpoint.body, null, 2);
+        $("consoleSendBody").checked = endpoint.body !== null;
+        $("consoleQuery").value = "{}";
+        $("consoleIdem").value = "";
+        $("workbenchFile").value = "";
+        $("uploadFormat").value = "multipart";
+        $("consoleAuth").value = "auto";
+        $("consoleAccept").value = "application/json";
+        $("endpointDetails").textContent = endpoint.details + (endpoint.body === null ? " · Request body omitted." : " · Edit the example payload before sending.");
+      }
+
+      initializeEndpointBrowser();
+
+      function setOutput(id, value, isError) {
+        const node = $(id);
+        node.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+        node.classList.toggle("error", !!isError);
+      }
+      function parseJson(id, label) {
+        try { return JSON.parse($(id).value || "{}"); }
+        catch (error) { throw new Error(label + " is not valid JSON: " + error.message); }
+      }
+      function getDeviceId() {
+        let id = sessionStorage.getItem("zw-device-id");
+        if (!id) {
+          id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : "web-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+          sessionStorage.setItem("zw-device-id", id);
+        }
+        return id;
+      }
+      async function api(method, path, body, query, options) {
+        options = options || {};
+        const baseUrl = base.value.trim().replace(/\/+$/, "");
+        if (!/^https?:\/\//i.test(baseUrl)) throw new Error("API base URL must be an absolute HTTP(S) URL.");
+        const absoluteUrl = /^https?:\/\//i.test(path);
+        if (!absoluteUrl && !path.startsWith("/")) throw new Error("API path must begin with / or be a signed HTTP(S) upload URL.");
+        const apiPath = absoluteUrl || path === "/api" || path.startsWith("/api/") ? path : "/api" + path;
+        const url = absoluteUrl ? new URL(apiPath) : new URL(baseUrl + apiPath);
+        const sameApiOrigin = url.origin === new URL(baseUrl).origin;
+        if (!absoluteUrl) Object.entries(query || {}).forEach(([key, value]) => {
+          if (value === undefined || value === null || value === "") return;
+          if (Array.isArray(value)) value.forEach((item) => url.searchParams.append(key + "[]", item));
+          else url.searchParams.set(key, String(value));
+        });
+        const headers = { Accept: options.accept || "application/json" };
+        if (sameApiOrigin) {
+          headers["X-Client-Version"] = "1.0.0";
+          headers["X-Device-Id"] = getDeviceId();
+        }
+        if (state.token && !options.noAuth && sameApiOrigin) headers.Authorization = "Bearer " + state.token;
+        if (options.idempotencyKey && sameApiOrigin) headers["Idempotency-Key"] = options.idempotencyKey;
+        const init = { method: method, headers: headers };
+        if (options.rawFile && !["GET", "HEAD"].includes(method)) {
+          headers["Content-Type"] = options.rawFile.type || "application/octet-stream";
+          init.body = options.rawFile;
+        } else if (options.formData && !["GET", "HEAD"].includes(method)) {
+          const formData = new FormData();
+          if (body && typeof body === "object") {
+            Object.entries(body).forEach(([key, value]) => {
+              if (value !== undefined && value !== null) formData.append(key, typeof value === "string" ? value : JSON.stringify(value));
+            });
+          }
+          formData.append(options.fileField || "file", options.formData);
+          init.body = formData;
+        } else if (body !== undefined && body !== null && !["GET", "HEAD"].includes(method)) {
+          headers["Content-Type"] = "application/json";
+          init.body = JSON.stringify(body);
+        }
+        const response = await fetch(url.toString(), init);
+        const contentType = response.headers.get("Content-Type") || "";
+        let data;
+        if (contentType.includes("json")) {
+          const text = await response.text();
+          try { data = text ? JSON.parse(text) : null; }
+          catch (_) { throw new Error("API returned invalid JSON (HTTP " + response.status + ")."); }
+        } else {
+          const blob = await response.blob();
+          if (response.ok && blob.size) {
+            const link = document.createElement("a");
+            const disposition = response.headers.get("Content-Disposition") || "";
+            const filename = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+            link.href = URL.createObjectURL(blob);
+            link.download = filename ? decodeURIComponent(filename[1].replace(/"/g, "").trim()) : "statement-download";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          }
+          data = { received_bytes: blob.size, content_type: contentType };
+        }
+        if (!response.ok) {
+          const apiError = data && Array.isArray(data.errors) && data.errors[0];
+          const error = new Error(apiError && apiError.message ? apiError.message : "Request failed with HTTP " + response.status + ".");
+          error.status = response.status;
+          error.code = apiError && apiError.code ? apiError.code : "HTTP_" + response.status;
+          error.payload = data;
+          error.retryAfter = response.headers.get("Retry-After");
+          throw error;
+        }
+        rememberBase();
+        return { status: response.status, requestId: response.headers.get("X-Request-Id"), headers: response.headers, data: data };
+      }
+      function envelopeData(result) {
+        return result && result.data && Object.prototype.hasOwnProperty.call(result.data, "data") ? result.data.data : result.data;
+      }
+      function showFailure(id, error) {
+        const details = {
+          error: error.message,
+          code: error.code || "CLIENT_ERROR",
+          http_status: error.status || null,
+          request_id: error.payload && error.payload.meta ? error.payload.meta.requestId : null,
+          retry_after: error.retryAfter || null,
+          response: error.payload || null
+        };
+        setOutput(id, details, true);
+      }
+      function showSuccess(id, result) {
+        setOutput(id, {
+          http_status: result.status,
+          request_id: result.requestId,
+          headers: {
+            "X-RateLimit-Limit": result.headers.get("X-RateLimit-Limit"),
+            "X-RateLimit-Remaining": result.headers.get("X-RateLimit-Remaining"),
+            "Retry-After": result.headers.get("Retry-After"),
+            "X-Idempotent-Replay": result.headers.get("X-Idempotent-Replay"),
+            "Content-Type": result.headers.get("Content-Type"),
+            "Content-Disposition": result.headers.get("Content-Disposition")
+          },
+          response: result.data
+        }, false);
+      }
+      function setToken(token, refreshToken) {
+        state.token = token || "";
+        if (refreshToken !== undefined) state.refreshToken = refreshToken || "";
+        $("sessionBadge").textContent = state.token ? "Signed in · token in memory" : "Not signed in";
+        $("sessionBadge").className = "badge " + (state.token ? "ok" : "");
+      }
+      function captureChallenge(data) {
+        const challenge = data && data.challenge ? data.challenge : (data && data.challenge_id ? data : null);
+        if (challenge && challenge.challenge_id) {
+          state.challengeSource = challenge.purpose && /^(login|register)\./.test(challenge.purpose)
+            ? "public-challenge"
+            : "security";
+          state.challenge = challenge;
+          $("challengeId").value = challenge.challenge_id;
+          const factor = (challenge.next_factors || [])[0];
+          if (factor) {
+            const initial = { factor: factor.type };
+            if (factor.type === "pin" || factor.type === "dynamic_pin") initial.pin = "";
+            else if (factor.type === "webauthn") {
+              initial.factor_id = (factor.options && factor.options[0] && factor.options[0].id) || "";
+              initial.assertion = { clientDataJSON: "", authenticatorData: "", signature: "" };
+            } else if (factor.type === "security_questions") initial.answers = {};
+            else initial.code = "";
+            $("factorBody").value = JSON.stringify(initial, null, 2);
+          }
+          setOutput("challengeState", challenge, false);
+        }
+      }
+
+      $("userType").addEventListener("change", () => {
+        const business = $("userType").value === "business";
+        $("businessFields").classList.toggle("hidden", !business);
+        $("individualFields").classList.toggle("hidden", business);
+      });
+
+      $("signIn").addEventListener("click", async () => {
+        try {
+          state.challengeSource = "security";
+          $("pollChallenge").disabled = false;
+          $("resendChallenge").disabled = false;
+          const identifier = $("loginIdentifier").value.trim();
+          const body = {
+            password: $("loginPassword").value,
+            device: { device_id: getDeviceId(), device_name: $("deviceName").value.trim() || "Web browser", platform: $("platform").value.trim() || "web", app_version: "1.0.0" }
+          };
+          if (identifier.includes("@")) body.email = identifier;
+          else body.phone = identifier;
+          const result = await api("POST", "/auth/sign-in", body, undefined, { noAuth: true });
+          const data = envelopeData(result);
+          if (data && data.access_token) setToken(data.access_token, data.refresh_token);
+          if (data && data.challenge) captureChallenge(data);
+          if (data && data.user) $("who").textContent = data.user.name || data.user.email || "Signed in";
+          showSuccess("authOut", result);
+          if (data && data.challenge) showView("challenge");
+          else if (data && data.access_token) showView("home");
+        } catch (error) { showFailure("authOut", error); }
+      });
+
+      $("startRecovery").addEventListener("click", async () => {
+        try {
+          const result = await api("POST", "/recovery/challenges", { identifier: $("recoveryIdentifier").value.trim() }, undefined, { noAuth: true });
+          const data = envelopeData(result);
+          state.challengeSource = "recovery";
+          state.recoveryToken = "";
+          $("pollChallenge").disabled = true;
+          $("resendChallenge").disabled = true;
+          if (data && data.challenge_id) {
+            $("challengeId").value = data.challenge_id;
+            state.challenge = { challenge_id: data.challenge_id };
+            showView("challenge");
+          }
+          showSuccess("recoveryOut", result);
+        } catch (error) { showFailure("recoveryOut", error); }
+      });
+      $("resetRecoveryPassword").addEventListener("click", async () => {
+        try {
+          if (!state.recoveryToken) throw new Error("Complete the recovery challenge first.");
+          const result = await api("POST", "/recovery/password", {
+            recovery_token: state.recoveryToken,
+            new_password: $("recoveryPassword").value
+          }, undefined, { noAuth: true });
+          state.recoveryToken = "";
+          showSuccess("recoveryOut", result);
+          $("recoveryTokenHint").textContent = "Password reset. Sign in again.";
+        } catch (error) { showFailure("recoveryOut", error); }
+      });
+      $("resetRecoveryPin").addEventListener("click", async () => {
+        try {
+          if (!state.recoveryToken) throw new Error("Complete the recovery challenge first.");
+          const result = await api("POST", "/recovery/pin", {
+            recovery_token: state.recoveryToken,
+            new_pin: $("recoveryPin").value
+          }, undefined, { noAuth: true });
+          state.recoveryToken = "";
+          showSuccess("recoveryOut", result);
+          $("recoveryTokenHint").textContent = "PIN reset.";
+        } catch (error) { showFailure("recoveryOut", error); }
+      });
+
+      $("createApplication").addEventListener("click", async () => {
+        try {
+          state.challengeSource = "security";
+          $("pollChallenge").disabled = false;
+          $("resendChallenge").disabled = false;
+          if (!$("consentTerms").checked) throw new Error("Accept the required consent documents before submitting.");
+          const termsVersion = Number($("termsVersion").value);
+          const privacyVersion = Number($("privacyVersion").value);
+          if (!Number.isInteger(termsVersion) || termsVersion < 1 || !Number.isInteger(privacyVersion) || privacyVersion < 1) {
+            throw new Error("Enter valid published Terms and Privacy document version IDs.");
+          }
+          const body = {
+            user_type: $("userType").value,
+            referral_code: $("referralCode").value.trim() || undefined,
+            contact: { phone: $("regPhone").value.trim(), email: $("regEmail").value.trim() },
+            credentials: { password: $("regPassword").value, transaction_pin: $("regPin").value },
+            consents: [{ document_version_id: termsVersion, accepted: true }, { document_version_id: privacyVersion, accepted: true }]
+          };
+          if (body.user_type === "individual") {
+            body.profile = {
+              firstname: $("firstName").value.trim(),
+              middlename: $("middleName").value.trim() || undefined,
+              lastname: $("lastName").value.trim(),
+              dob: $("dob").value,
+              gender: $("gender").value,
+              nin: $("nin").value.trim()
+            };
+          } else {
+            body.profile = {
+              business_name: $("businessName").value.trim(),
+              trading_name: $("tradingName").value.trim() || undefined,
+              rc_number: $("rcNumber").value.trim(),
+              business_address: $("businessAddress").value.trim(),
+              incorporation_date: $("incorporationDate").value,
+              tax_id: $("taxId").value.trim() || undefined,
+              contact_firstname: $("contactFirst").value.trim(),
+              contact_lastname: $("contactLast").value.trim(),
+              contact_dob: $("contactDob").value,
+              contact_nin: $("contactNin").value.trim()
+            };
+          }
+          Object.keys(body).forEach((key) => body[key] === undefined && delete body[key]);
+          const result = await api("POST", "/registration/applications", body, undefined, { noAuth: true });
+          const data = envelopeData(result);
+          if (data && data.application_id) state.applicationId = data.application_id;
+          if (data && data.challenge) captureChallenge(data);
+          showSuccess("registerOut", result);
+          if (data && data.challenge) showView("challenge");
+        } catch (error) { showFailure("registerOut", error); }
+      });
+      $("completeApplication").addEventListener("click", async () => {
+        try {
+          const id = state.applicationId || window.prompt("Enter the registration application ID:");
+          if (!id) return;
+          state.applicationId = id;
+          const result = await api("POST", "/registration/applications/" + encodeURIComponent(id) + "/complete", undefined, undefined, { noAuth: true });
+          showSuccess("registerOut", result);
+        } catch (error) { showFailure("registerOut", error); }
+      });
+
+      $("pollChallenge").addEventListener("click", async () => {
+        try {
+          if (state.challengeSource === "recovery") throw new Error("Recovery does not define a challenge polling endpoint.");
+          const id = $("challengeId").value.trim();
+          if (!id) throw new Error("Enter a challenge ID.");
+          const result = await api("GET", "/security/challenges/" + encodeURIComponent(id), undefined, undefined, { noAuth: state.challengeSource === "public-challenge" });
+          const data = envelopeData(result);
+          captureChallenge(data);
+          showSuccess("challengeState", result);
+          const tokenData = data;
+          if (tokenData && tokenData.access_token) setToken(tokenData.access_token, tokenData.refresh_token);
+        } catch (error) { showFailure("challengeState", error); }
+      });
+      $("resendChallenge").addEventListener("click", async () => {
+        try {
+          if (state.challengeSource === "recovery") throw new Error("Recovery does not define a challenge resend endpoint.");
+          const id = $("challengeId").value.trim();
+          if (!id) throw new Error("Enter a challenge ID.");
+          const body = parseJson("factorBody", "Factor request");
+          const result = await api("POST", "/security/challenges/" + encodeURIComponent(id) + "/resend", { factor: body.factor || "sms" }, undefined, { noAuth: state.challengeSource === "public-challenge" });
+          captureChallenge(envelopeData(result));
+          showSuccess("challengeState", result);
+        } catch (error) { showFailure("challengeState", error); }
+      });
+      $("completeChallenge").addEventListener("click", async () => {
+        try {
+          const id = $("challengeId").value.trim();
+          if (!id) throw new Error("Enter a challenge ID.");
+          const body = parseJson("factorBody", "Factor request");
+          const path = state.challengeSource === "recovery"
+            ? "/recovery/challenges/" + encodeURIComponent(id) + "/complete"
+            : "/security/challenges/" + encodeURIComponent(id) + "/complete";
+          const result = await api("POST", path, body, undefined, { noAuth: state.challengeSource !== "security" });
+          const data = envelopeData(result);
+          if (state.challengeSource === "recovery") {
+            if (data && data.recovery_token) {
+              state.recoveryToken = data.recovery_token;
+              $("recoveryTokenHint").textContent = "Recovery token received and held in memory until a reset completes.";
+            }
+          } else {
+            captureChallenge(data);
+          }
+          if (data && data.access_token) {
+            setToken(data.access_token, data.refresh_token);
+            if (data.user) $("who").textContent = data.user.name || data.user.email || "Signed in";
+          }
+          showSuccess("challengeOut", result);
+          if (state.challengeSource === "recovery") showSuccess("recoveryOut", result);
+        } catch (error) { showFailure("challengeOut", error); }
+      });
+
+      $("refreshSession").addEventListener("click", async () => {
+        try {
+          if (!state.refreshToken) throw new Error("Sign in first to obtain a refresh token.");
+          const result = await api("POST", "/auth/refresh", { refresh_token: state.refreshToken }, undefined, { noAuth: true });
+          const data = envelopeData(result);
+          if (data && data.access_token) setToken(data.access_token, data.refresh_token);
+          if (data && data.user) $("who").textContent = data.user.name || data.user.email || "Signed in";
+          showSuccess("accountsOut", result);
+        } catch (error) { showFailure("accountsOut", error); }
+      });
+      $("logout").addEventListener("click", async () => {
+        try {
+          if (state.token) await api("POST", "/auth/logout", state.refreshToken ? { refresh_token: state.refreshToken } : {});
+          setToken("");
+          state.refreshToken = "";
+          $("who").textContent = "Signed out.";
+          setOutput("accountsOut", "Signed out.", false);
+        } catch (error) { showFailure("accountsOut", error); }
+      });
+      $("loadAccounts").addEventListener("click", async () => {
+        try { showSuccess("accountsOut", await api("GET", "/accounts")); }
+        catch (error) { showFailure("accountsOut", error); }
+      });
+      $("loadActivity").addEventListener("click", async () => {
+        try {
+          const query = { limit: $("activityLimit").value || 25, cursor: $("activityCursor").value.trim() || undefined };
+          const result = await api("GET", "/activity", undefined, query);
+          const data = envelopeData(result);
+          if (data && data.items && data.pagination && data.pagination.nextCursor) $("activityCursor").value = data.pagination.nextCursor;
+          showSuccess("activityOut", result);
+        } catch (error) { showFailure("activityOut", error); }
+      });
+
+      $("resolveRecipient").addEventListener("click", async () => {
+        try {
+          const query = { account_number: $("recipientAccount").value.trim(), bank_code: $("bankCode").value.trim() || undefined };
+          showSuccess("transferQuoteOut", await api("GET", "/transfers/resolve", undefined, query));
+        } catch (error) { showFailure("transferQuoteOut", error); }
+      });
+      $("getTransferQuote").addEventListener("click", async () => {
+        try {
+          state.challengeSource = "security";
+          const body = {
+            source_account: $("sourceAccount").value.trim(),
+            amount: $("transferAmount").value.trim(),
+            recipient_account: $("recipientAccount").value.trim(),
+            recipient_bank_code: $("bankCode").value.trim() || undefined
+          };
+          const result = await api("POST", "/transfers/quotes", body);
+          const data = envelopeData(result);
+          state.transferQuote = data;
+          $("transferQuoteId").value = data && data.quote_id !== undefined ? data.quote_id : "";
+          $("transferChallengeId").value = data && data.challenge && data.challenge.challenge_id ? data.challenge.challenge_id : "";
+          if (data && data.challenge) captureChallenge(data);
+          showSuccess("transferQuoteOut", result);
+          if (data && data.challenge) showView("challenge");
+        } catch (error) { showFailure("transferQuoteOut", error); }
+      });
+      $("newTransferKey").addEventListener("click", () => {
+        $("transferIdempotency").value = newKey();
+        $("transferClientRef").value = "WEB-" + Date.now();
+      });
+      $("payTransfer").addEventListener("click", async () => {
+        try {
+          const key = $("transferIdempotency").value.trim();
+          const body = {
+            source_account: $("sourceAccount").value.trim(),
+            amount: $("transferAmount").value.trim(),
+            recipient_account: $("recipientAccount").value.trim(),
+            recipient_bank_code: $("bankCode").value.trim() || undefined,
+            quote_id: $("transferQuoteId").value ? Number($("transferQuoteId").value) : undefined,
+            challenge_id: $("transferChallengeId").value.trim() || undefined,
+            narration: $("narration").value.trim() || undefined,
+            client_reference: $("transferClientRef").value.trim() || undefined
+          };
+          if (!key && !body.client_reference) throw new Error("Provide an idempotency key or client reference.");
+          const result = await api("POST", "/transfers", body, undefined, { idempotencyKey: key });
+          showSuccess("transferOut", result);
+        } catch (error) { showFailure("transferOut", error); }
+      });
+
+      $("getBillQuote").addEventListener("click", async () => {
+        try {
+          state.challengeSource = "security";
+          const body = {
+            source_account: $("billSource").value.trim(),
+            service_type: $("serviceType").value,
+            biller_id: Number($("billerId").value),
+            biller_item_id: Number($("billerItemId").value),
+            customer_number: $("customerNumber").value.trim(),
+            amount: $("billAmount").value.trim()
+          };
+          const result = await api("POST", "/bills/quotes", body);
+          const data = envelopeData(result);
+          state.billQuote = data;
+          $("billQuoteId").value = data && data.quote_id !== undefined ? data.quote_id : "";
+          $("billChallengeId").value = data && data.challenge && data.challenge.challenge_id ? data.challenge.challenge_id : "";
+          if (data && data.challenge) captureChallenge(data);
+          showSuccess("billQuoteOut", result);
+          if (data && data.challenge) showView("challenge");
+        } catch (error) { showFailure("billQuoteOut", error); }
+      });
+      $("newBillKey").addEventListener("click", () => {
+        $("billIdempotency").value = newKey();
+        $("billClientRef").value = "WEB-" + Date.now();
+      });
+      $("payBill").addEventListener("click", async () => {
+        try {
+          const key = $("billIdempotency").value.trim();
+          const body = {
+            source_account: $("billSource").value.trim(),
+            service_type: $("serviceType").value,
+            biller_id: Number($("billerId").value),
+            biller_item_id: Number($("billerItemId").value),
+            customer_number: $("customerNumber").value.trim(),
+            amount: $("billAmount").value.trim(),
+            quote_id: $("billQuoteId").value ? Number($("billQuoteId").value) : undefined,
+            challenge_id: $("billChallengeId").value.trim() || undefined,
+            client_reference: $("billClientRef").value.trim() || undefined
+          };
+          if (!key && !body.client_reference) throw new Error("Provide an idempotency key or client reference.");
+          showSuccess("billOut", await api("POST", "/bills/payments", body, undefined, { idempotencyKey: key }));
+        } catch (error) { showFailure("billOut", error); }
+      });
+
+      $("runConsole").addEventListener("click", async () => {
+        try {
+          const method = $("consoleMethod").value;
+          const path = $("consolePath").value.trim();
+          const query = parseJson("consoleQuery", "Query parameters");
+          const body = parseJson("consoleBody", "Request body");
+          const key = $("consoleIdem").value.trim();
+          if (!query || typeof query !== "object" || Array.isArray(query)) throw new Error("Query parameters must be a JSON object.");
+          const file = $("workbenchFile").files[0];
+          if (/\/support\/tickets\/[^/]+\/attachments\/?$/.test(path) && !file) throw new Error("Select the attachment file for this support-ticket endpoint.");
+          const endpoint = endpoints[Number($("endpointSelect").value)];
+          const authMode = $("consoleAuth").value;
+          if (authMode === "bearer" && !state.token) throw new Error("Sign in first to send a bearer token.");
+          const sendBody = $("consoleSendBody").checked && !["GET", "HEAD"].includes(method);
+          const idempotencyRequired = /^\/api\/(?:transfers|bills\/payments|cashout|qr\/payments|payment-requests(?:\/[^/]+\/pay)?)\/?$/.test(path);
+          if (idempotencyRequired && !key && !(sendBody && body.client_reference)) {
+            throw new Error("This financial POST requires an Idempotency-Key header or client_reference in its request body.");
+          }
+          const publicChallenge = /\/security\/challenges\//.test(path) && state.challengeSource !== "security";
+          const noAuth = authMode === "none" || (authMode === "auto" && ((endpoint && endpoint.public) || publicChallenge));
+          const fileOptions = $("uploadFormat").value === "raw"
+            ? { rawFile: file || null }
+            : { formData: file || null, fileField: "file" };
+          const result = await api(method, path, sendBody ? body : undefined, query, {
+            idempotencyKey: key,
+            noAuth: noAuth,
+            accept: $("consoleAccept").value,
+            formData: fileOptions.formData,
+            fileField: fileOptions.fileField,
+            rawFile: fileOptions.rawFile
+          });
+          const data = envelopeData(result);
+          if (data && data.access_token) setToken(data.access_token, data.refresh_token);
+          if (data && data.user) $("who").textContent = data.user.name || data.user.email || "Signed in";
+          if (path === "/api/recovery/challenges" && data && data.challenge_id) {
+            state.challengeSource = "recovery";
+            $("challengeId").value = data.challenge_id;
+            state.challenge = { challenge_id: data.challenge_id };
+          } else if (path.indexOf("/api/recovery/challenges/") === 0 && data && data.recovery_token) {
+            state.challengeSource = "recovery";
+            state.recoveryToken = data.recovery_token;
+            $("recoveryTokenHint").textContent = "Recovery token received and held in memory until a reset completes.";
+          } else if (data && (data.challenge || data.challenge_id)) {
+            captureChallenge(data);
+          }
+          if (data && data.application_id) state.applicationId = data.application_id;
+          showSuccess("consoleOut", result);
+        } catch (error) { showFailure("consoleOut", error); }
+      });
+      $("newConsoleKey").addEventListener("click", () => { $("consoleIdem").value = newKey(); });
+      $("clearConsole").addEventListener("click", () => {
+        $("consoleQuery").value = "{}";
+        $("consoleBody").value = "{}";
+        $("consoleSendBody").checked = false;
+        $("consoleIdem").value = "";
+        $("workbenchFile").value = "";
+        $("uploadFormat").value = "multipart";
+        $("consoleAccept").value = "application/json";
+        setOutput("consoleOut", "Request cleared.", false);
+      });
+
+      function newKey() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+          const random = Math.random() * 16 | 0;
+          return (char === "x" ? random : (random & 3 | 8)).toString(16);
+        });
+      }
+    }());
+  </script>
+</body>
+</html>
